@@ -2,6 +2,7 @@
 
 const assert = require('node:assert');
 const fs = require('node:fs');
+const http = require('node:http');
 const { EventEmitter } = require('node:events');
 const { StringDecoder } = require('node:string_decoder');
 const getSetup = require('../support/setup');
@@ -52,6 +53,25 @@ describe('[node] request', () => {
             });
         });
       });
+
+    it('should preserve literal placeholder text alongside dot segments', async () => {
+      const expected =
+        '/__superagent_dot_segment_0__/../url?name=__superagent_dot_segment_0__';
+      const server = http.createServer((request_, res) => {
+        res.end(request_.url);
+      });
+
+      await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+      try {
+        const { port } = server.address();
+        const res = await request
+          .get(`http://127.0.0.1:${port}${expected}`)
+          .http2(false);
+        assert.strictEqual(res.text, expected);
+      } finally {
+        await new Promise((resolve) => server.close(resolve));
+      }
+    });
   });
 
   describe('with an object', () => {
