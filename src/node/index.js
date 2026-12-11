@@ -134,13 +134,23 @@ function preserveDotSegments(urlString) {
     };
   }
 
-  const segments = [];
-  const prefix = '__superagent_dot_segment_';
+  const segments = new Map();
+  let existingSegments;
+  let index = 0;
   const path = parts[2].replace(
     /\/((?:\.|%2e){1,2})(?=\/|$)/gi,
     (_, segment) => {
-      const marker = `${prefix}${segments.length}__`;
-      segments.push(segment);
+      if (!existingSegments)
+        existingSegments = new Set(
+          urlString.replace(/[\t\r\n]/g, '').split(/[/\\?#]/)
+        );
+
+      let marker;
+      do {
+        marker = `__superagent_dot_segment_${index++}__`;
+      } while (existingSegments.has(marker));
+
+      segments.set(marker, segment);
       return `/${marker}`;
     }
   );
@@ -148,12 +158,11 @@ function preserveDotSegments(urlString) {
   return {
     urlString: `${parts[1]}${path}${parts[3]}`,
     restorePath(requestPath) {
-      let restoredPath = requestPath;
-      for (const [index, segment] of segments.entries()) {
-        restoredPath = restoredPath.replace(`${prefix}${index}__`, segment);
-      }
-
-      return restoredPath;
+      if (segments.size === 0) return requestPath;
+      return requestPath
+        .split('/')
+        .map((segment) => segments.get(segment) || segment)
+        .join('/');
     }
   };
 }
@@ -936,7 +945,7 @@ Request.prototype.request = function () {
   const protectedUrl = preserveDotSegments(urlString);
   const url = new URL(protectedUrl.urlString);
   let { protocol } = url;
-  const path = protectedUrl.restorePath(`${url.pathname}${url.search}`);
+  const path = protectedUrl.restorePath(url.pathname) + url.search;
 
   // support unix sockets
   if (/^https?\+unix:/.test(protocol) === true) {
