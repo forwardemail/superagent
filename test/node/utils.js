@@ -69,6 +69,23 @@ describe('utils.parseLinks(str)', () => {
     });
   });
 
+  it('should keep commas and semicolons inside the URI', () => {
+    const links = utils.parseLinks(
+      '<https://example.com/items?ids=1,2,3>; rel="next", <https://example.com/a;b>; rel="last"'
+    );
+    links.should.eql({
+      next: 'https://example.com/items?ids=1,2,3',
+      last: 'https://example.com/a;b'
+    });
+  });
+
+  it('should ignore commas and semicolons in quoted parameter values', () => {
+    const links = utils.parseLinks(
+      '<https://example.com/page2>; title="Results, page 2; of 5"; rel="next"'
+    );
+    links.should.eql({ next: 'https://example.com/page2' });
+  });
+
   it('should ignore unsafe keys within a list of relations', () => {
     const links = utils.parseLinks(
       '<https://example.com/page2>; rel="__proto__ next constructor prototype"'

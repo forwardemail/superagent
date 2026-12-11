@@ -39,6 +39,41 @@ exports.params = (value) => {
   return object;
 };
 
+// Split a Link header on `delimiter`, ignoring delimiters inside the
+// angle brackets around a URI and inside quoted parameter values. Both
+// may contain commas and semicolons, for example
+// <https://example.com/items?ids=1,2>; title="Page 1, of 2"; rel="next"
+const splitLinkHeader = (value, delimiter) => {
+  const parts = [];
+  let current = '';
+  let inQuotes = false;
+  let inAngleBrackets = false;
+  let escaped = false;
+
+  for (const character of value) {
+    if (escaped) {
+      escaped = false;
+    } else if (inQuotes && character === '\\') {
+      escaped = true;
+    } else if (character === '"' && !inAngleBrackets) {
+      inQuotes = !inQuotes;
+    } else if (!inQuotes && character === '<') {
+      inAngleBrackets = true;
+    } else if (!inQuotes && character === '>') {
+      inAngleBrackets = false;
+    } else if (character === delimiter && !inQuotes && !inAngleBrackets) {
+      parts.push(current);
+      current = '';
+      continue;
+    }
+
+    current += character;
+  }
+
+  parts.push(current);
+  return parts;
+};
+
 /**
  * Parse Link header fields.
  *
@@ -49,12 +84,17 @@ exports.params = (value) => {
 
 exports.parseLinks = (value) => {
   const object = {};
-  for (const string_ of value.split(/ *, */)) {
-    const parts = string_.split(/ *; */);
-    const url = parts[0].slice(1, -1);
+  for (const string_ of splitLinkHeader(value, ',')) {
+    const parts = splitLinkHeader(string_, ';');
+    const urlPart = parts[0].trim();
+    if (!urlPart.startsWith('<') || !urlPart.endsWith('>')) continue;
+    const url = urlPart.slice(1, -1);
     for (const part of parts.slice(1)) {
-      const [key, keyValue] = part.split(/ *= */, 2);
-      if (key && key.toLowerCase() === 'rel' && keyValue) {
+      const equalsIndex = part.indexOf('=');
+      if (equalsIndex === -1) continue;
+      const key = part.slice(0, equalsIndex).trim();
+      const keyValue = part.slice(equalsIndex + 1).trim();
+      if (key.toLowerCase() === 'rel' && keyValue) {
         // A rel value may list several space-separated relation types.
         for (const relationship of keyValue.replace(/^"|"$/g, '').split(/ +/)) {
           if (relationship && exports.isSafeKey(relationship))
