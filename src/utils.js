@@ -82,10 +82,31 @@ exports.cleanHeader = (header, changesOrigin) => {
   delete header['content-length'];
   delete header['transfer-encoding'];
   delete header.host;
-  // secuirty
   if (changesOrigin) {
-    delete header.authorization;
-    delete header.cookie;
+    exports.deleteCredentialHeaders(header);
+  }
+
+  return header;
+};
+
+const credentialHeaders = new Set([
+  'authorization',
+  'cookie',
+  'proxy-authorization'
+]);
+
+/**
+ * Remove the headers that carry a secret, whatever case they were set in.
+ *
+ * @param {Object} header
+ * @return {Object} the same object
+ * @api private
+ */
+exports.deleteCredentialHeaders = (header) => {
+  for (const name of Object.keys(header)) {
+    if (credentialHeaders.has(name.toLowerCase())) {
+      delete header[name];
+    }
   }
 
   return header;

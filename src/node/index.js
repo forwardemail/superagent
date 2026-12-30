@@ -735,6 +735,12 @@ Request.prototype._redirect = function (res) {
 
   const changesOrigin = !isSameOrigin(current, target);
 
+  // Once, for every status code: a per-status check is how 305 came to keep
+  // its credentials while the other five dropped theirs.
+  if (changesOrigin) {
+    utils.deleteCredentialHeaders(headers);
+  }
+
   // implementation of 302 following defacto standard
   if (res.statusCode === 301 || res.statusCode === 302) {
     // strip Content-* related fields
@@ -759,13 +765,6 @@ Request.prototype._redirect = function (res) {
 
     // clear data
     this._data = null;
-  }
-
-  // 307 preserves method
-  // 308 preserves method
-  if ((res.statusCode === 307 || res.statusCode === 308) && changesOrigin) {
-    delete headers.authorization;
-    delete headers.cookie;
   }
 
   // credentials given with `.auth(user, pass, { type: 'auto' })` are turned
