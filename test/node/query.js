@@ -121,6 +121,56 @@ describe('req.query(String)', () => {
   });
 });
 
+describe('req.queryOptions(options)', () => {
+  const defaults = request.queryOptions;
+
+  afterEach(() => {
+    request.queryOptions = defaults;
+  });
+
+  it('when indices are enabled globally, preserves nested arrays and raw strings', async () => {
+    // Arrange
+    request.queryOptions = { arrayFormat: 'indices' };
+
+    // Act
+    const res = await request
+      .get(`${base}/raw-query?page=1`)
+      .query('token=a+b%2B')
+      .query({ order: [['id', 'ASC']] });
+
+    // Assert
+    assert.strictEqual(
+      res.text,
+      'page=1&token=a+b%2B&order%5B0%5D%5B0%5D=id&order%5B0%5D%5B1%5D=ASC'
+    );
+  });
+
+  it('when a request overrides the array format, retains other defaults', async () => {
+    // Arrange
+    request.queryOptions = { arrayFormat: 'indices', strictNullHandling: false };
+
+    // Act
+    const res = await request
+      .get(`${base}/raw-query`)
+      .queryOptions({ arrayFormat: 'repeat', addQueryPrefix: true })
+      .query({ tag: ['a', 'b'], nil: null });
+
+    // Assert
+    assert.strictEqual(res.text, 'tag=a&tag=b&nil=');
+  });
+
+  it('when no options are set, repeats array keys', async () => {
+    // Arrange
+    const order = [['id', 'ASC']];
+
+    // Act
+    const res = await request.get(`${base}/raw-query`).query({ order });
+
+    // Assert
+    assert.strictEqual(res.text, 'order=id&order=ASC');
+  });
+});
+
 describe('req.query(Object)', () => {
   it('should construct the query-string', (done) => {
     request
