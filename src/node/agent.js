@@ -108,6 +108,10 @@ class Agent extends AgentBase {
     }
   }
 
+  queryOptions(options) {
+    return this.use((req) => req.queryOptions(options));
+  }
+
   /**
    * Save the cookies in the given `res` to
    * the agent's cookie jar for persistence.

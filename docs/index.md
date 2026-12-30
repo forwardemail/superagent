@@ -389,6 +389,20 @@ If you are calling Facebook's API, be sure to send an `Accept: application/json`
       .then(callback);
 ```
 
+In Node.js, SuperAgent repeats the key for each array value by default. To preserve nested arrays, use `req.queryOptions()` to include the array indices:
+
+```javascript
+    request
+      .get('/invoices')
+      .queryOptions({ arrayFormat: 'indices' })
+      .query({ order: [['invoiceNumber', 'ASC']] })
+      .then(callback);
+```
+
+This sends `order[0][0]=invoiceNumber&order[0][1]=ASC` (shown decoded). To use the same format for multiple requests, create an [agent](#default-options-for-multiple-requests) with `request.agent().queryOptions({ arrayFormat: 'indices' })`.
+
+Each request can override individual `qs.stringify` options without changing the agent's defaults. SuperAgent supplies the `?` separator, so it ignores `addQueryPrefix`. These options do not affect strings passed to `.query()` or request bodies.
+
 By default the query string is not assembled in any particular order. An asciibetically-sorted query string can be enabled with `req.sortQuery()`. You may also provide a custom sorting comparison function with `req.sortQuery(myComparisonFn)`. The comparison function should take 2 arguments and return a negative/zero/positive integer.
 
 ```js
@@ -687,7 +701,7 @@ Regular request methods called on the agent will be used as defaults for all req
     await agent.get('/also-with-plugin-and-auth');
 ```
 
-The complete list of methods that the agent can use to set defaults is: `use`, `on`, `once`, `set`, `query`, `type`, `accept`, `auth`, `withCredentials`, `sortQuery`, `retry`, `ok`, `redirects`, `timeout`, `buffer`, `serialize`, `parse`, `ca`, `key`, `pfx`, `cert`, `disableTLSCerts`.
+The complete list of methods that the agent can use to set defaults is: `use`, `on`, `once`, `set`, `query`, `queryOptions` (Node.js only), `type`, `accept`, `auth`, `withCredentials`, `sortQuery`, `retry`, `ok`, `redirects`, `timeout`, `buffer`, `serialize`, `parse`, `ca`, `key`, `pfx`, `cert`, `disableTLSCerts`.
 
 
 ## Piping data

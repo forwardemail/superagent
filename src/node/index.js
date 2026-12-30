@@ -589,6 +589,19 @@ Request.prototype.query = function (value) {
 };
 
 /**
+ * Override the default query string options for this request.
+ *
+ * @param {Object} options qs.stringify options
+ * @return {Request} for chaining
+ * @api public
+ */
+
+Request.prototype.queryOptions = function (options) {
+  this._queryOptions = { ...this._queryOptions, ...options };
+  return this;
+};
+
+/**
  * Write raw `data` / `encoding` to the socket.
  *
  * @param {Buffer|String} data
@@ -918,7 +931,9 @@ Request.prototype.request = function () {
   try {
     const query = qs.stringify(this.qs, {
       indices: false,
-      strictNullHandling: true
+      strictNullHandling: true,
+      ...this._queryOptions,
+      addQueryPrefix: false
     });
     if (query) {
       this.qs = {};
