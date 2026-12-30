@@ -249,8 +249,6 @@ exports.protocols = {
   'http2:': http2
 };
 
-exports.queryOptions = {};
-
 /**
  * Default serialization map.
  *
@@ -599,7 +597,7 @@ Request.prototype.query = function (value) {
  */
 
 Request.prototype.queryOptions = function (options) {
-  this._queryOptions = options;
+  this._queryOptions = { ...this._queryOptions, ...options };
   return this;
 };
 
@@ -934,7 +932,6 @@ Request.prototype.request = function () {
     const query = qs.stringify(this.qs, {
       indices: false,
       strictNullHandling: true,
-      ...exports.queryOptions,
       ...this._queryOptions,
       addQueryPrefix: false
     });

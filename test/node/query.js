@@ -122,21 +122,16 @@ describe('req.query(String)', () => {
 });
 
 describe('req.queryOptions(options)', () => {
-  const defaults = request.queryOptions;
-
-  afterEach(() => {
-    request.queryOptions = defaults;
-  });
-
-  it('when indices are enabled globally, preserves nested arrays and raw strings', async () => {
+  it('when a request uses indices, preserves nested arrays and raw strings', async () => {
     // Arrange
-    request.queryOptions = { arrayFormat: 'indices' };
+    const order = [['id', 'ASC']];
 
     // Act
     const res = await request
       .get(`${base}/raw-query?page=1`)
+      .queryOptions({ arrayFormat: 'indices' })
       .query('token=a+b%2B')
-      .query({ order: [['id', 'ASC']] });
+      .query({ order });
 
     // Assert
     assert.strictEqual(
@@ -145,18 +140,36 @@ describe('req.queryOptions(options)', () => {
     );
   });
 
-  it('when a request overrides the array format, retains other defaults', async () => {
+  it('when a request overrides one agent option, keeps the other defaults', async () => {
     // Arrange
-    request.queryOptions = { arrayFormat: 'indices', strictNullHandling: false };
+    const agent = request.agent().queryOptions({
+      arrayFormat: 'indices',
+      strictNullHandling: false
+    });
 
     // Act
-    const res = await request
+    const res = await agent
       .get(`${base}/raw-query`)
       .queryOptions({ arrayFormat: 'repeat', addQueryPrefix: true })
       .query({ tag: ['a', 'b'], nil: null });
 
     // Assert
     assert.strictEqual(res.text, 'tag=a&tag=b&nil=');
+  });
+
+  it('when a request overrides the format, leaves subsequent agent requests unchanged', async () => {
+    // Arrange
+    const agent = request.agent().queryOptions({ arrayFormat: 'indices' });
+    await agent
+      .get(`${base}/raw-query`)
+      .queryOptions({ arrayFormat: 'repeat' })
+      .query({ tag: ['a'] });
+
+    // Act
+    const res = await agent.get(`${base}/raw-query`).query({ tag: ['b'] });
+
+    // Assert
+    assert.strictEqual(res.text, 'tag%5B0%5D=b');
   });
 
   it('when no options are set, repeats array keys', async () => {
